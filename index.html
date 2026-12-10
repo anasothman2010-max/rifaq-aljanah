@@ -9278,6 +9278,17 @@
         } catch (e) { return null; }
       }
 
+      // هل يوجد سجل لهذا الحساب في السحابة؟ (لا يشترط pinHash)
+      // true = موجود، false = غير موجود، null = تعذّر التأكد
+      async function cloudAccountExists(accountId) {
+        const cloudUrl = getCloudDbUrl();
+        if (!cloudUrl || !navigator.onLine) return null;
+        try {
+          const json = await window.fetchJSON(`${cloudUrl}/azkari_accounts/${cloudSafeKey(accountId)}.json`, { timeout: 8000 });
+          return json !== null && json !== undefined;
+        } catch (e) { return null; }
+      }
+
       function updateAccountHeaderAndModalUI() {
         const activeId = getActiveAccountId();
         const db = getAccountsDb();
@@ -9433,6 +9444,19 @@
             showToast('هذا الحساب مسجل بالفعل، انتقل لتسجيل الدخول');
             switchAccountTab('login');
             return;
+          }
+          // منع الكتابة فوق سجل موجود في السحابة (حماية بيانات المستخدم من جهاز جديد)
+          if (getCloudDbUrl()) {
+            const existsInCloud = await cloudAccountExists(identifier);
+            if (existsInCloud === true) {
+              showToast('هذا الحساب موجود بالفعل في السحابة، لا يمكن إنشاؤه من جديد. استخدم تسجيل الدخول');
+              switchAccountTab('login');
+              return;
+            }
+            if (existsInCloud === null) {
+              showToast('تعذّر التأكد من السحابة، تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى');
+              return;
+            }
           }
           const displayName = nameRaw.trim() || idRaw.trim().split('@')[0];
           const record = {
