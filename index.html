@@ -4518,6 +4518,15 @@
         document.getElementById('tafsirBox').classList.add('hidden');
       });
 
+      // قائمة واحدة للتصدير والاستيراد حتى لا يضيع شيء عند الاستعادة
+      // (علامة التدبر محفوظة داخل azkari_multi_bookmarks_v1)
+      const FULL_BACKUP_EXTRA_KEYS = [
+        'azkari_tasbih_by_dhikr_v1', 'azkari_salawat_v1', 'azkari_my_duas_v1',
+        'azkari_qada_v1', 'azkari_istighfar_100_v1', 'azkari_prayer_checkin_v1',
+        'azkari_multi_bookmarks_v1', 'azkari_last_mushaf_v1',
+        'azkari_deceased_duas_v1', 'azkari_deceased_ameen_v1'
+      ];
+
       document.getElementById('exportBackupBtn').addEventListener('click', () => {
         const fullBackup = {
           _format: 'azkari_full_backup_v2',
@@ -4525,12 +4534,7 @@
           state: state,
           extras: {}
         };
-        const extraKeys = [
-          'azkari_tasbih_by_dhikr_v1', 'azkari_my_duas_v1', 'azkari_qada_v1',
-          'azkari_istighfar_100_v1', 'azkari_tadabbur_notes_v1',
-          'azkari_multi_bookmarks_v1', 'azkari_last_mushaf_v1', 'azkari_salawat_v1'
-        ];
-        extraKeys.forEach(k => {
+        FULL_BACKUP_EXTRA_KEYS.forEach(k => {
           try {
             const val = localStorage.getItem(k);
             if (val !== null) fullBackup.extras[k] = val;
@@ -4554,16 +4558,16 @@
           try {
             const parsed = JSON.parse(reader.result);
             if (parsed && parsed._format === 'azkari_full_backup_v2' && parsed.state) {
-              state = { ...state, ...parsed.state };
-              const SAFE_BACKUP_KEYS = new Set([
-                'azkari_qada_v1', 'azkari_my_duas_v1', 'azkari_istighfar_100_v1',
-                'azkari_prayer_checkin_v1', 'azkari_khatma_plan_v1', 'azkari_quran_bookmark_v1',
-                'azkari_multi_bookmarks_v1', 'azkari_deceased_duas_v1', 'azkari_deceased_ameen_v1',
-                'azkari_friday_salawat_v1', 'azkari_last_mushaf_v1'
-              ]);
-              if (parsed.exportedAt && state && state.lastDate && String(parsed.exportedAt).slice(0, 10) < String(state.lastDate)) {
-                if (!confirm(`تنبيه: ملف النسخة الاحتياطية بتاريخ (${String(parsed.exportedAt).slice(0, 10)}) أقدم من بياناتك الحالية (${state.lastDate}). هل تريد المتابعة؟`)) return;
+              // التحذير قبل دمج الحالة، ومقارنة التاريخ المحلي للنسخة بآخر يوم نشاط حالي
+              const exportedRaw = parsed._exportedAt || parsed.exportedAt;
+              const exportedDate = exportedRaw ? new Date(exportedRaw) : null;
+              const backupDay = exportedDate && !isNaN(exportedDate) ? getLocalDateKey(exportedDate) : '';
+              const currentDay = state && state.lastActiveDate ? String(state.lastActiveDate) : '';
+              if (backupDay && currentDay && backupDay < currentDay) {
+                if (!confirm(`تنبيه: ملف النسخة الاحتياطية بتاريخ (${backupDay}) أقدم من بياناتك الحالية (${currentDay}). هل تريد المتابعة؟`)) return;
               }
+              state = { ...state, ...parsed.state };
+              const SAFE_BACKUP_KEYS = new Set(FULL_BACKUP_EXTRA_KEYS);
               if (parsed.extras && typeof parsed.extras === 'object') {
                 Object.entries(parsed.extras).forEach(([k, v]) => {
                   if (!SAFE_BACKUP_KEYS.has(k)) return;
@@ -4582,6 +4586,8 @@
             renderHifzLog();
             updateBookmarkBanner();
             showToast('تم استرجاع جميع بياناتك وإنجازاتك بنجاح ✅');
+            // إعادة التحميل حتى تقرأ السبحة والصلاة على النبي وغيرها القيم المستعادة
+            setTimeout(() => location.reload(), 1200);
           } catch (err) {
             showToast('ملف النسخة غير صالح');
           }
