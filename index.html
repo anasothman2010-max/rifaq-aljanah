@@ -8758,7 +8758,7 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+        <div id="socialOAuthDivider" class="flex items-center gap-2 text-[11px] text-slate-400">
           <div class="h-px bg-slate-200 flex-1"></div>
           <span>أو عبر البريد الإلكتروني / الهاتف</span>
           <div class="h-px bg-slate-200 flex-1"></div>
@@ -9287,6 +9287,8 @@
           headerLabel.textContent = user ? (user.name || activeId).split(' ')[0] : 'تسجيل الدخول';
         }
 
+        updateSocialLoginButtonsVisibility();
+
         const authPane = document.getElementById('accountAuthPane');
         const profPane = document.getElementById('accountProfilePane');
         const cloudPill = document.getElementById('accCloudStatusPill');
@@ -9634,6 +9636,7 @@
         else localStorage.removeItem(ACC_GOOGLE_CLIENT_KEY);
         if (fId) localStorage.setItem(ACC_FB_APP_KEY, fId);
         else localStorage.removeItem(ACC_FB_APP_KEY);
+        updateSocialLoginButtonsVisibility();
         showToast('تم حفظ إعدادات الربط بنجاح ✅');
       };
 
@@ -9644,6 +9647,25 @@
       function getConfiguredFacebookAppId() {
         return (localStorage.getItem(ACC_FB_APP_KEY) || DEFAULT_FACEBOOK_APP_ID || '').trim();
       }
+
+      // إخفاء أزرار Google وFacebook طالما لا يوجد معرّف (Client ID / App ID) مضبوط
+      function updateSocialLoginButtonsVisibility() {
+        const hasGoogle = Boolean(getConfiguredGoogleClientId());
+        const hasFb = Boolean(getConfiguredFacebookAppId());
+        const gBtn = document.getElementById('accGoogleLoginBtn');
+        const fBtn = document.getElementById('accFacebookLoginBtn');
+        const grid = document.getElementById('socialOAuthBtnsGrid');
+        const divider = document.getElementById('socialOAuthDivider');
+        if (gBtn) gBtn.classList.toggle('hidden', !hasGoogle);
+        if (fBtn) fBtn.classList.toggle('hidden', !hasFb);
+        if (grid) {
+          grid.classList.toggle('hidden', !hasGoogle && !hasFb);
+          grid.classList.toggle('grid-cols-2', hasGoogle && hasFb);
+          grid.classList.toggle('grid-cols-1', !(hasGoogle && hasFb));
+        }
+        if (divider) divider.classList.toggle('hidden', !hasGoogle && !hasFb);
+      }
+      window.updateSocialLoginButtonsVisibility = updateSocialLoginButtonsVisibility;
 
       window.startSocialLogin = function(provider) {
         activeSocialProvider = provider === 'facebook' ? 'facebook' : 'google';
