@@ -9474,7 +9474,7 @@
           showToast('كلمة المرور أو رمز PIN غير صحيح ❌');
           return;
         }
-        if (!String(record.pinHash || '').startsWith('sha256$')) {
+        if (!String(record.pinHash || '').startsWith('pbkdf2$')) {
           record.pinHash = await hashPasswordSecure(pinRaw);
           db[identifier] = record;
           saveAccountsDb(db);
